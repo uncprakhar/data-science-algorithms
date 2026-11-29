@@ -1,40 +1,33 @@
-# SQL Analytics on a Logistics Network
+# SQL on a logistics database
 
-34 analytical queries in raw SQL (SQLite) over a logistics database of hubs,
-routes, shipments, inventory, employees and a bill of materials. Python only
-sends the query and receives the result; all the logic is in SQL.
+34 queries in plain SQLite, called from Python. Python only runs the query;
+the logic is in the SQL.
 
-```bash
-python seed_database.py   # builds logistics_network.db (synthetic, reproducible)
-python demo.py            # runs a tour of the queries
+```
+python seed_database.py   # makes logistics_network.db with random data
+python demo.py            # runs some of the queries
 ```
 
-## Schema
+Tables: `nodes` (hubs, ports, warehouses), `routes` (directed, with distance
+and cost), `inventory_items`, `node_inventory`, `shipments`,
+`shipment_manifests`, `organizational_hierarchy` (each employee has a manager)
+and `bom_components` (items made of other items).
 
-`nodes` (hubs, ports, warehouses), `routes` (directed edges with distance and
-cost), `inventory_items`, `node_inventory`, `shipments`, `shipment_manifests`,
-`organizational_hierarchy` (manager pointers) and `bom_components` (assemblies
-built from components).
+What the queries cover:
 
-## Query highlights (`logistics_queries.py`)
+- joins, and an anti-join for items that were never shipped
+- GROUP BY / HAVING for carrier totals
+- correlated subqueries (employees paid above their site's average)
+- UNION and INTERSECT
+- ROW_NUMBER() for the top 3 salaries per site
+- recursive CTEs: chain of managers up to the top, everyone under a manager,
+  depth of each employee, all paths up to 4 legs, shortest path, cheapest
+  paths, cycle detection, reachability with one hub closed, and total weight
+  of an item including all its sub-components
 
-| SQL feature | Example |
-|---|---|
-| Joins and anti-joins | items that have never been shipped (`LEFT JOIN … IS NULL`) |
-| Aggregation | carrier volume and average cost with `GROUP BY … HAVING` |
-| Correlated subqueries / CTEs | employees paid above their own site's average |
-| Set operations | `UNION` of active items, `INTERSECT` of schedule windows |
-| Window functions | top 3 salaries per site with `ROW_NUMBER() OVER (PARTITION BY …)` |
-| String building | barcodes like `NORTH-HUB-0007` with `printf` and `||` |
-| Recursive CTEs | reporting chain to the CEO, all subordinates, organisation depth |
-| Graph search in SQL | all simple paths up to 4 legs, shortest path, cheapest paths, cycle detection, reachability when a hub is closed |
-| Bill of materials | total mass of an assembly, multiplying quantities down every level |
-
-Paths are tracked as delimited strings such as `,1,4,7,`, so a check like
-`instr(path, ',7,')` rejects revisiting a node without node 1 matching
-inside node 12.
-
-## Sample output
+Paths are stored as strings like `,1,4,7,` so `instr(path, ',7,')` can check
+whether a node was already visited (with the commas, node 1 doesn't match
+inside 12).
 
 ```
 === All routes from node 1 to node 5 in at most 4 legs
@@ -44,10 +37,4 @@ inside node 12.
     1->3->4->5      3
  1->2->3->4->5      4
 1->25->8->4->5      4
-
-=== Reporting chain from employee 120 up to the top (recursive)
-[120, 115, 111, 108, 95, 80, 74, 59, 54, 43, 36, 26, 24, 22, 10, 4, 3, 1]
 ```
-
-The test suite cross-checks the aggregation, variance and hierarchy queries
-against pandas.

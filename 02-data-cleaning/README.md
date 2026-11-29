@@ -1,50 +1,34 @@
-# Data Cleaning and Entity Resolution
+# Data cleaning
 
-An end-to-end pipeline that takes a messy three-table customer database
-(customers, transactions, contacts) to clean, de-duplicated, model-ready
-matrices, with an audit trail of every change.
+`messy_data.py` generates a fake customer database with the usual problems:
+the same person entered 2-3 times with typos, "Bombay" vs "Mumbai", phone
+numbers in different formats, mixed date formats, ages like 212, bad emails,
+missing values, negative amounts and orphaned foreign keys.
 
-```bash
-python demo.py        # generates the messy data itself (messy_data.py)
-```
+`cleaning.py` goes through it step by step:
 
-![Data cleaning demo](figures/data_cleaning.png)
+1. profile the tables (missing counts, duplicates, rule violations, broken foreign keys)
+2. standardise names, emails, phones, cities and dates
+3. blocking: only compare rows with the same city and birth year, or the same last 4 phone digits
+4. compare pairs (Jaro-Winkler on names, Levenshtein on emails, exact match on phone / city / dob) and score them
+5. merge matches with union-find and build one record per person
+6. check whether income is missing at random, compare KNN / iterative / median imputation on hidden values
+7. outliers: modified z-score, IQR, robust Mahalanobis, LOF
+8. train/test feature matrices where medians, scaling and one-hot columns come from the train rows only
 
-## Pipeline (`cleaning.py`)
-
-1. **Profile** – row, missing and distinct counts, exact duplicates, rule
-   violations (impossible ages, invalid emails, unparseable dates, negative
-   amounts) and broken foreign keys.
-2. **Standardise** – Unicode normalisation, lower-cased names and emails,
-   phone numbers reduced to 10 digits, city aliases (Bombay → Mumbai), mixed
-   date formats → ISO.
-3. **Block** – only compare records sharing (city, birth year) or the last four
-   phone digits: 100 candidate pairs instead of 11,476.
-4. **Compare and classify** – Jaro-Winkler on names, Levenshtein on emails,
-   exact agreement on phone / city / date of birth; weighted score →
-   match / review / non-match.
-5. **Resolve** – union-find merges matches transitively; one golden record per
-   person (median for numbers, most frequent value for text).
-6. **Missing data** – test whether values are missing at random, compare KNN,
-   iterative and median imputation on deliberately hidden values, log every
-   imputed cell.
-7. **Outliers** – modified z-score (median / MAD), Tukey fences, robust
-   Mahalanobis distance (Minimum Covariance Determinant), Local Outlier Factor.
-8. **Model matrices** – imputation, scaling and one-hot encoding learned on
-   training rows only, plus two engineered features.
-
-## Demo results
+`python demo.py`:
 
 ```
 Blocking: 100 candidate pairs instead of 11476 possible pairs
 Entity resolution: 152 rows -> 120 distinct customers
 
-Imputation RMSE on deliberately hidden values (in standard deviations):
+Imputation RMSE on hidden values (in standard deviations):
 ITERATIVE  0.731
 KNN        0.816
 MEDIAN     0.857
 ```
 
-Income was generated to be missing more often for poorer customers, and the
-missingness diagnostics pick that up. Iterative imputation wins because it
-uses the relationship between age and income.
+Iterative imputation does best here because income depends on age in the
+generated data.
+
+![data cleaning](figures/data_cleaning.png)

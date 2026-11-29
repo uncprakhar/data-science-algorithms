@@ -1,61 +1,46 @@
-# Data Science Algorithms
+# data-science-algorithms
 
-Core data-science methods implemented by hand in Python: SQL analytics, data
-cleaning and entity resolution, clustering, classification and regression.
-The machine-learning algorithms are written from scratch in NumPy (no
-scikit-learn models), and each one is checked against scikit-learn or SciPy in
-the test suite.
+Code from the Data Science course (COL2010) at IIT Delhi, cleaned up so each
+part runs on its own with public or generated data.
 
-Developed from coursework in Data Science (COL2010) at IIT Delhi, then turned
-into standalone modules that run end to end on public or generated data.
+The ML parts (clustering, classification, regression) are written in NumPy
+without using scikit-learn's models. The tests compare them against
+scikit-learn and SciPy to check they give the same answers.
 
-| Module | What it covers | Main techniques |
-|---|---|---|
-| [01-sql-logistics](01-sql-logistics) | 34 analytical queries on a logistics network database | joins, correlated subqueries, set operations, window functions, recursive CTEs for graph paths, cycles and org hierarchies |
-| [02-data-cleaning](02-data-cleaning) | End-to-end cleaning of a messy 3-table customer database | profiling, standardisation, blocking, fuzzy matching (Jaro-Winkler, Levenshtein), union-find entity resolution, imputation (KNN, iterative), outliers (MAD, IQR, robust Mahalanobis, LOF), leakage-free feature matrices |
-| [03-clustering](03-clustering) | Five clustering algorithms + evaluation | K-means++, mini-batch K-means, agglomerative (Lance-Williams), DBSCAN, BIRCH, PCA, silhouette, NMI, Rand index |
-| [04-classification](04-classification) | Classifiers and their building blocks | k-NN, Gaussian/Bernoulli naive Bayes, logistic regression (gradient descent and Newton's method), softmax, SVM objective, RBF kernel, Gini decision tree, random forest with out-of-bag scoring |
-| [05-regression](05-regression) | Polynomial regression and model selection | least squares, ridge, train/validation/test split, degree and lambda selection, learning curves |
+- `01-sql-logistics` - 34 SQL queries on a logistics database (joins,
+  subqueries, window functions, recursive CTEs for paths, cycles and the org
+  chart)
+- `02-data-cleaning` - cleaning a messy 3-table customer dataset: profiling,
+  standardising, finding duplicate customers, imputation, outliers, train/test
+  feature matrices
+- `03-clustering` - k-means (k-means++ init), mini-batch k-means,
+  agglomerative clustering, DBSCAN, BIRCH, PCA, and silhouette / NMI / Rand index
+- `04-classification` - k-NN, naive Bayes, logistic regression (gradient
+  descent and Newton's method), softmax, decision tree, random forest with
+  out-of-bag accuracy
+- `05-regression` - least squares, ridge, choosing degree and lambda on a
+  validation set, learning curves
 
-![Clustering comparison](03-clustering/figures/clustering.png)
+![clustering comparison](03-clustering/figures/clustering.png)
 
-## Quick start
+## Running
 
-```bash
-git clone https://github.com/uncprakhar/data-science-algorithms.git
-cd data-science-algorithms
+```
 pip install -r requirements.txt
-
-cd 03-clustering && python demo.py      # every module has a demo.py
-cd .. && python -m pytest tests         # 20 tests against scikit-learn / SciPy / pandas
+cd 03-clustering
+python demo.py
 ```
 
-## Highlights
-
-- **Correctness is tested, not assumed.** Silhouette, NMI, Rand index, the RBF
-  kernel, Gaussian naive Bayes, ridge, K-means and agglomerative clustering
-  are checked against scikit-learn and SciPy. Newton's method for logistic
-  regression reaches the same weights as scikit-learn's solver to 1e-4.
-- **Numerically careful.** Stable sigmoid and log-sum-exp softmax, `lstsq`
-  instead of matrix inversion, variance floors in naive Bayes, and
-  backtracking line search in Newton's method.
-- **Recursive SQL.** Simple-path enumeration, shortest paths, cycle detection,
-  reachability with a blocked node, and bill-of-materials explosion are all
-  written as recursive common table expressions in plain SQLite.
-- **No data leakage.** Imputation medians, scalers and one-hot vocabularies are
-  learned on training rows only.
-
-## Repository layout
+Every folder has a `demo.py`. To run the tests (20 of them), from the top folder:
 
 ```
-data-science-algorithms/
-├── 01-sql-logistics/     logistics_queries.py, seed_database.py, demo.py
-├── 02-data-cleaning/     cleaning.py, messy_data.py, demo.py
-├── 03-clustering/        clustering.py, demo.py
-├── 04-classification/    classification.py, demo.py
-├── 05-regression/        regression.py, demo.py
-└── tests/                checks against scikit-learn, SciPy and pandas
+python -m pytest tests
 ```
 
-Python 3.10+. Dependencies: NumPy, pandas, SciPy, scikit-learn (datasets,
-tests and the data-cleaning toolbox), rapidfuzz and Matplotlib.
+Some things the tests check: silhouette, NMI, Rand index, the RBF kernel,
+Gaussian naive Bayes, ridge, k-means and agglomerative clustering all match
+scikit-learn / SciPy, and the Newton's method logistic regression gets the same
+weights as scikit-learn's `LogisticRegression` (to 1e-4). The SQL answers are
+cross-checked with pandas.
+
+Needs Python 3.10+, NumPy, pandas, SciPy, scikit-learn, rapidfuzz and matplotlib.

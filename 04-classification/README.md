@@ -1,29 +1,17 @@
-# Classification from Scratch
+# Classification
 
-Classifiers and their building blocks in NumPy, evaluated on the Breast Cancer
-Wisconsin dataset (569 patients, 30 features).
+`classification.py`:
 
-```bash
-python demo.py
-```
+- confusion matrix, accuracy / precision / recall / F1, picking the F1-best threshold
+- standardising with train statistics only
+- k-NN, choosing k on validation data
+- Gaussian and Bernoulli naive Bayes (done in log space)
+- logistic regression: gradient descent, and Newton's method with L2 and a backtracking line search
+- softmax loss, SVM hinge objective, RBF kernel
+- Gini / entropy, decision tree, random forest (bootstrap + random features per split, out-of-bag accuracy)
 
-![Classification demo](figures/classification.png)
-
-## What is implemented (`classification.py`)
-
-| Area | Functions |
-|---|---|
-| Metrics | confusion matrix, accuracy / precision / recall / F1, F1-optimal threshold selection |
-| Preprocessing | standardisation fitted on training data only |
-| k-NN | class posteriors from the K nearest points, K chosen on validation data, Bayes vs 1-NN error |
-| Naive Bayes | Gaussian (variance floor) and Bernoulli (Laplace smoothing), computed in log space |
-| Logistic regression | stable sigmoid, cross-entropy, gradient and Hessian, batch gradient descent, Newton's method (IRLS) with backtracking line search and L2 penalty |
-| Softmax regression | multiclass loss with the log-sum-exp trick |
-| SVM | soft-margin primal objective, RBF kernel |
-| Trees | Gini / entropy, best split search, recursive decision tree |
-| Random forest | bootstrap samples, random feature subsets per split, majority vote, out-of-bag accuracy |
-
-## Demo results (114 held-out patients)
+`python demo.py` trains everything on the breast cancer dataset (569 patients,
+30 features), 114 held out for testing:
 
 ```
 model                            accuracy precision  recall     F1
@@ -39,6 +27,6 @@ Gradient descent: 300 steps, gradient norm still 8.1e-03
 Newton's method:  7 steps, gradient norm 2.0e-07 (converged)
 ```
 
-Newton's method converges in 7 iterations where gradient descent is still
-moving after 300, because it uses curvature (the Hessian). The test suite
-checks that its weights match scikit-learn's `LogisticRegression` to 1e-4.
+Newton's method converges in 7 steps because it uses the Hessian.
+
+![classification](figures/classification.png)
